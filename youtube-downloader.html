@@ -113,9 +113,11 @@
   <footer><div class="container">MediaFlow tools are provided for responsible use.</div></footer>
 
   <script>
+    const API_BASE_URL = ""; // Set this to the deployed backend origin for GitHub Pages.
     const form = document.querySelector("#download-form");
     const input = document.querySelector("#video-url");
     const submitButton = document.querySelector("#submit-button");
+    const submitButtonLabel = submitButton.textContent;
     const message = document.querySelector("#message");
     const result = document.querySelector("#result");
     const videoTitle = document.querySelector("#video-title");
@@ -127,9 +129,11 @@
       message.textContent = "Looking up the video…";
       message.dataset.error = "false";
       submitButton.disabled = true;
+      submitButton.textContent = "Looking up…";
 
       try {
-        const response = await fetch("/api/extract", {
+        const apiOrigin = API_BASE_URL || window.location.origin;
+        const response = await fetch(new URL("/api/extract", apiOrigin), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ url: input.value.trim() })
@@ -141,14 +145,22 @@
           throw new Error("The download service returned an invalid response.");
         }
         if (!response.ok) {
-          throw new Error(data?.error || "Unable to process this video.");
+          throw new Error(data?.error?.message || "Unable to process this video.");
         }
-        if (typeof data?.title !== "string" || typeof data?.download_url !== "string") {
+        if (
+          data?.ok !== true ||
+          typeof data.data?.title !== "string" ||
+          typeof data.data?.download_url !== "string"
+        ) {
           throw new Error("The download service returned incomplete video details.");
         }
 
-        videoTitle.textContent = data.title;
-        downloadLink.href = data.download_url;
+        const downloadUrl = new URL(data.data.download_url, apiOrigin);
+        if (downloadUrl.origin !== new URL(apiOrigin).origin || downloadUrl.pathname !== "/api/download") {
+          throw new Error("The download service returned an invalid download link.");
+        }
+        videoTitle.textContent = data.data.title;
+        downloadLink.href = downloadUrl.href;
         result.hidden = false;
         message.textContent = "Your video is ready.";
       } catch (error) {
@@ -156,6 +168,7 @@
         message.dataset.error = "true";
       } finally {
         submitButton.disabled = false;
+        submitButton.textContent = submitButtonLabel;
       }
     });
   </script>

@@ -14,7 +14,7 @@ The page displays the metadata and media links returned by TikWM; it does not re
 
 ## YouTube downloader
 
-`youtube-downloader.html` sends YouTube URLs to the local Flask service in `app.py`. The service validates that URLs use a YouTube host, extracts the video title, and provides a backend download link using yt-dlp. It has no third-party API integrations or API keys. Only download content you own or are authorized to save, and follow YouTube's terms.
+`youtube-downloader.html` sends YouTube URLs to the Flask service in `app.py`. The service validates supported YouTube video URL forms, extracts the video title, and provides a backend download link using yt-dlp. It has no third-party API integrations or API keys. Only download content you own or are authorized to save, and follow YouTube's terms.
 
 Run the site and API locally with Python 3.10 or later:
 
@@ -23,7 +23,9 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-Then open `http://127.0.0.1:5000/youtube-downloader.html`. GitHub Pages can serve the static pages, but does not run the Python backend. For public use, serve this page from the Python host or configure a same-origin `/api` proxy to the backend.
+Then open `http://127.0.0.1:5000/youtube-downloader.html`. `PORT` controls the local service port, and `CORS_ORIGINS` accepts a comma-separated origin allowlist. The defaults include `https://github.io`, this site's `https://shef84.github.io` origin, and localhost for local testing. API requests are rate limited; configure `RATELIMIT_STORAGE_URI` to a shared Redis URL for multi-worker production deployments (the default in-memory store is intended for local/single-process use).
+
+For GitHub Pages, set the `API_BASE_URL` constant near the top of the script in `youtube-downloader.html` to the deployed backend's origin. GitHub Pages cannot run the Python backend; deploy it with the included `Procfile` and ensure CORS allows the Pages origin.
 
 ## GitHub Pages
 
