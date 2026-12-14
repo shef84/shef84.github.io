@@ -4,20 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090b10">
+  <link rel="icon" href="data:,">
   <meta name="description" content="Save TikTok videos you own or are authorized to download.">
   <title>TikTok Video Downloader — MediaFlow</title>
   <style>
     :root {
       color-scheme: dark;
       --bg: #090b10;
-      --surface: #11151e;
-      --surface-raised: #181e29;
       --text: #f3f6fc;
       --muted: #9aa5b5;
       --line: rgba(215, 227, 247, .12);
       --cyan: #66e4d3;
       --cyan-dark: #071311;
-      --violet: #a894ff;
       --danger: #ff8e9b;
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       font-synthesis: none;
@@ -80,7 +78,6 @@
     .cover-wrap { min-height: 220px; background: #0c1018; }
     .cover { display: block; width: 100%; height: 100%; min-height: 220px; object-fit: cover; }
     .result-content { display: flex; flex-direction: column; justify-content: center; padding: 22px; }
-    .creator { margin-bottom: 7px; color: var(--violet); font-size: .78rem; font-weight: 750; }
     .title { margin: 0 0 19px; font-size: 1.08rem; line-height: 1.4; overflow-wrap: anywhere; }
     .download-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
     .download-button { min-height: 44px; padding: 9px 10px; font-size: .76rem; text-align: center; }
@@ -138,7 +135,7 @@
           <button class="button button-small" id="paste-button" type="button">Paste link</button>
           <button class="button button-small" id="clear-button" type="button">Clear</button>
         </div>
-        <p class="hint">Only public TikTok video links are supported. The link is sent to the configured key-free media parser.</p>
+        <p class="hint">Only public TikTok video links are supported. Video details are requested directly from TikWM; no API key is required.</p>
       </form>
 
       <p class="message" id="message" role="status" aria-live="polite"></p>
@@ -148,8 +145,9 @@
         <div class="result-content">
           <h2 class="title" id="title"></h2>
           <div class="download-list">
-            <a class="button download-button primary" id="video-link" href="#" hidden>Video MP4 (source as-is)</a>
-            <a class="button download-button" id="audio-link" href="#" hidden>Audio Only (MP3)</a>
+            <a class="button download-button primary" id="video-link" href="#" hidden>Download No-Watermark MP4</a>
+            <a class="button download-button" id="hd-link" href="#" hidden>Download HD MP4</a>
+            <a class="button download-button" id="audio-link" href="#" hidden>Download MP3 Audio</a>
           </div>
         </div>
       </article>
@@ -158,12 +156,15 @@
 
   <footer>
     <div class="shell">
-      <p>For personal backups and content you own or are authorized to save. Respect creators’ rights and TikTok’s terms. Media links are returned as provided by the source; existing attribution or watermarks are not removed.</p>
+      <p>For personal backups and content you own or are authorized to save. Respect creators’ rights and TikTok’s terms. Download links are provided by TikWM and may vary by video.</p>
     </div>
   </footer>
 
   <script>
-    const WORKER_URL = "https://mediaflow-worker.YOUR_SUBDOMAIN.workers.dev/api/media";
+    const API_ENDPOINTS = [
+      "https://tikwm.com/api/",
+      "https://www.tikwm.com/api/"
+    ];
 
     const form = document.getElementById("download-form");
     const input = document.getElementById("video-url");
@@ -175,6 +176,7 @@
     const title = document.getElementById("title");
     const links = {
       video: document.getElementById("video-link"),
+      hd: document.getElementById("hd-link"),
       audio: document.getElementById("audio-link")
     };
 
@@ -210,29 +212,48 @@
       }
     }
 
-    async function requestMedia(videoUrl) {
-      let response;
-      try {
-        response = await fetch(WORKER_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: videoUrl })
-        });
-      } catch {
-        throw new Error("Could not reach the media Worker. Check its URL and CORS configuration.");
+    async function requestTikwm(videoUrl) {
+      let lastError;
+
+      for (const endpoint of API_ENDPOINTS) {
+        try {
+          const apiUrl = `${endpoint}?url=${encodeURIComponent(videoUrl)}&hd=1`;
+          const response = await fetch(apiUrl, { method: "GET", mode: "cors" });
+          if (!response.ok) {
+            lastError = new Error(`TikWM returned HTTP ${response.status}.`);
+            continue;
+          }
+
+          let payload;
+          try {
+            payload = await response.json();
+          } catch {
+            lastError = new Error("TikWM returned an invalid response.");
+            continue;
+          }
+          if (Number(payload?.code) !== 0 || !payload?.data) {
+            lastError = new Error(payload?.msg || "TikWM could not process this video.");
+            continue;
+          }
+
+          const data = payload.data;
+          if (!validMediaUrl(data.hdplay) && !validMediaUrl(data.play) && !validMediaUrl(data.music)) {
+            lastError = new Error("TikWM did not return downloadable video or audio links.");
+            continue;
+          }
+
+          return data;
+        } catch (error) {
+          lastError = error;
+          if (error instanceof TypeError) continue;
+          throw error;
+        }
       }
 
-      let payload;
-      try {
-        payload = await response.json();
-      } catch {
-        throw new Error("The media service returned an invalid response.");
+      if (lastError instanceof TypeError) {
+        throw new Error("Could not reach TikWM from this browser. The service may be busy or block cross-origin (CORS) requests.");
       }
-
-      if (!response.ok) {
-        throw new Error(payload?.error || "Could not retrieve this TikTok video.");
-      }
-      return payload;
+      throw lastError || new Error("Could not retrieve this TikTok video.");
     }
 
     function configureDownloadLink(element, url, filename) {
@@ -293,8 +314,9 @@
       cover.removeAttribute("src");
       if (coverUrl) cover.src = coverUrl;
 
-      configureDownloadLink(links.video, data.hd_video, `${filename}.mp4`);
-      configureDownloadLink(links.audio, data.audio, `${filename}.mp3`);
+      configureDownloadLink(links.video, data.play, `${filename}.mp4`);
+      configureDownloadLink(links.hd, data.hdplay, `${filename}-hd.mp4`);
+      configureDownloadLink(links.audio, data.music, `${filename}.mp3`);
 
       result.classList.add("visible");
     }
@@ -311,9 +333,9 @@
       }
 
       setLoading(true);
-      setMessage("Looking up video details…");
+      setMessage("Contacting TikWM…");
       try {
-        const data = await requestMedia(url);
+        const data = await requestTikwm(url);
         showResult(data);
         setMessage("Video details are ready. Choose an available download.", "success");
       } catch (error) {
