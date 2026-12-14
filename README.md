@@ -2,6 +2,10 @@
 
 MediaFlow is a static media-tools site. The TikTok page uses a Cloudflare Worker and a self-hosted, open-source yt-dlp parser; no paid API or API key is required.
 
+## AI chat
+
+`ai-chat.html` calls Pollinations' Classic text endpoint (`https://text.pollinations.ai/openai`) directly from the browser. It requires no API key, backend, GitHub Models, or Cloudflare AI binding. This is separate from the newer `gen.pollinations.ai` API, whose current documentation requires an API key. Classic is a community service and remains subject to provider availability and abuse limits.
+
 ## TikTok downloader setup
 
 1. Deploy `Dockerfile` to a container host such as Render or Hugging Face Spaces. The container runs FastAPI on the host's `PORT` (7860 by default) and installs FFmpeg for MP3 conversion.

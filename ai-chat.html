@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b10">
+  <meta name="description" content="A lightweight, keyless AI chat powered by Pollinations Classic.">
+  <title>AI Chat &amp; Assistant — MediaFlow</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090b10;
+      --surface: #11151e;
+      --surface-raised: #181e29;
+      --text: #f3f6fc;
+      --muted: #9aa5b5;
+      --line: rgba(215, 227, 247, .12);
+      --cyan: #66e4d3;
+      --cyan-dark: #071311;
+      --violet: #a894ff;
+      --danger: #ff9a9f;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 12% 0, rgba(102, 228, 211, .09), transparent 34rem),
+        radial-gradient(ellipse at 94% 24%, rgba(168, 148, 255, .09), transparent 33rem),
+        var(--bg);
+      line-height: 1.55;
+    }
+    a { color: inherit; text-decoration: none; }
+    button, textarea { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, a:focus-visible, textarea:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+    .container { width: min(920px, calc(100% - 36px)); margin-inline: auto; }
+    header { border-bottom: 1px solid var(--line); background: rgba(9, 11, 16, .78); }
+    .topbar { display: flex; min-height: 70px; align-items: center; justify-content: space-between; gap: 18px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 780; letter-spacing: -.03em; }
+    .brand-mark { display: grid; width: 35px; height: 35px; place-items: center; border-radius: 12px; color: var(--cyan-dark); background: var(--cyan); }
+    .brand-mark svg { width: 19px; height: 19px; }
+    .back-link { color: var(--muted); font-size: .84rem; }
+    .back-link:hover { color: var(--text); }
+    main { padding-block: 54px 60px; }
+    .intro { margin-bottom: 22px; }
+    .eyebrow { color: var(--cyan); font-size: .7rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 8px 0; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.08; letter-spacing: -.06em; }
+    .intro p { max-width: 650px; margin: 0; color: var(--muted); font-size: .92rem; }
+    .provider-note { display: inline-flex; align-items: center; gap: 8px; margin-top: 15px; padding: 7px 10px; border: 1px solid rgba(102, 228, 211, .18); border-radius: 999px; color: var(--cyan); background: rgba(102, 228, 211, .055); font-size: .72rem; font-weight: 700; }
+    .provider-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
+    .chat-panel { overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: linear-gradient(145deg, rgba(24, 30, 41, .96), rgba(15, 18, 26, .97)); box-shadow: 0 24px 70px rgba(0, 0, 0, .24); }
+    .chat-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 19px; border-bottom: 1px solid var(--line); }
+    .chat-head strong { font-size: .86rem; }
+    .chat-head small { display: block; margin-top: 2px; color: var(--muted); font-size: .72rem; }
+    .clear-button, .send-button { display: inline-flex; min-height: 39px; align-items: center; justify-content: center; gap: 8px; padding: 0 13px; border: 1px solid var(--line); border-radius: 10px; color: var(--text); background: rgba(255,255,255,.035); cursor: pointer; font-size: .78rem; font-weight: 700; }
+    .clear-button:hover:not(:disabled) { border-color: rgba(168, 148, 255, .4); }
+    .conversation { display: flex; min-height: 330px; max-height: 58vh; flex-direction: column; gap: 16px; overflow-y: auto; padding: 20px; }
+    .message { display: flex; max-width: min(82%, 680px); flex-direction: column; gap: 5px; }
+    .message.user { align-self: flex-end; align-items: flex-end; }
+    .message.assistant { align-self: flex-start; align-items: flex-start; }
+    .message-label { color: var(--muted); font-size: .68rem; font-weight: 750; }
+    .message-body { padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255,255,255,.035); font-size: .88rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .message.user .message-body { border-color: rgba(102, 228, 211, .2); color: #e8fffb; background: rgba(102, 228, 211, .08); }
+    .message.error .message-body { border-color: rgba(255, 154, 159, .25); color: var(--danger); background: rgba(255, 154, 159, .06); }
+    .composer { padding: 15px; border-top: 1px solid var(--line); background: rgba(5, 7, 11, .26); }
+    .composer textarea { display: block; width: 100%; min-height: 82px; max-height: 220px; resize: vertical; padding: 12px 13px; border: 1px solid var(--line); border-radius: 12px; color: var(--text); background: rgba(5, 7, 11, .65); font-size: .88rem; line-height: 1.5; }
+    .composer textarea::placeholder { color: #788394; }
+    .composer-bottom { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 10px; }
+    .hint { margin: 0; color: var(--muted); font-size: .71rem; }
+    .send-button { min-width: 110px; border-color: transparent; color: var(--cyan-dark); background: var(--cyan); }
+    .send-button:hover:not(:disabled) { background: #8af0e2; }
+    .send-button:disabled, .clear-button:disabled { cursor: not-allowed; opacity: .55; }
+    .spinner { display: none; width: 14px; height: 14px; border: 2px solid rgba(7, 19, 17, .3); border-top-color: var(--cyan-dark); border-radius: 50%; animation: spin .7s linear infinite; }
+    .loading .spinner { display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .notice { margin: 14px 0 0; color: #818b9b; font-size: .73rem; }
+    footer { padding-block: 21px 26px; border-top: 1px solid var(--line); color: #818b9b; font-size: .72rem; text-align: center; }
+    footer p { margin: 0; }
+    @media (max-width: 600px) {
+      .container { width: min(100% - 28px, 920px); }
+      .topbar { min-height: 64px; }
+      main { padding-block: 38px 42px; }
+      .conversation { min-height: 300px; max-height: 56vh; padding: 15px; }
+      .message { max-width: 94%; }
+      .chat-head { padding-inline: 14px; }
+      .composer { padding: 12px; }
+      .composer-bottom { align-items: flex-end; }
+      .hint { max-width: 58%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <nav class="container topbar" aria-label="Main navigation">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5 14 9l5.5 2-5.5 2-2 5.5L10 13l-5.5-2L10 9l2-5.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+        </span>
+        MediaFlow
+      </a>
+      <a class="back-link" href="./index.html">Back to tools</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="intro">
+      <span class="eyebrow">AI tools</span>
+      <h1>Chat &amp; Assistant</h1>
+      <p>A lightweight chat page powered by Pollinations Classic. No API key, account, backend, or build step is required.</p>
+      <span class="provider-note"><span class="provider-dot" aria-hidden="true"></span> Free, keyless Pollinations endpoint</span>
+    </section>
+
+    <section class="chat-panel" aria-label="AI chat">
+      <div class="chat-head">
+        <div><strong>MediaFlow Assistant</strong><small>Messages are sent directly to Pollinations to generate replies.</small></div>
+        <button class="clear-button" id="clear-chat" type="button">Clear chat</button>
+      </div>
+      <div class="conversation" id="conversation" role="log" aria-live="polite" aria-relevant="additions text">
+        <div class="message assistant">
+          <span class="message-label">Assistant</span>
+          <div class="message-body">Hi! Ask a question to get started.</div>
+        </div>
+      </div>
+      <form class="composer" id="chat-form">
+        <textarea id="prompt" name="prompt" aria-label="Message" maxlength="4000" placeholder="Ask me anything…" required></textarea>
+        <div class="composer-bottom">
+          <p class="hint">Enter to send · Shift+Enter for a new line · 4,000 character limit</p>
+          <button class="send-button" id="send-button" type="submit">
+            <span class="spinner" aria-hidden="true"></span>
+            <span id="send-label">Send</span>
+          </button>
+        </div>
+      </form>
+    </section>
+    <p class="notice">Pollinations Classic is a third-party service; availability and free usage limits may change. Avoid entering sensitive or private information.</p>
+  </main>
+
+  <footer><div class="container"><p>Use AI responses thoughtfully. MediaFlow does not guarantee their accuracy.</p></div></footer>
+
+  <script>
+    // The Classic endpoint is the no-account Pollinations API, not the key-authenticated gen API.
+    const API_URL = "https://text.pollinations.ai/openai";
+    const MODEL = "openai";
+    const SYSTEM_MESSAGE = "You are a helpful, clear, and friendly assistant. Be concise unless the user asks for detail.";
+    const MAX_HISTORY_MESSAGES = 12;
+
+    const form = document.getElementById("chat-form");
+    const promptInput = document.getElementById("prompt");
+    const conversationElement = document.getElementById("conversation");
+    const sendButton = document.getElementById("send-button");
+    const sendLabel = document.getElementById("send-label");
+    const clearButton = document.getElementById("clear-chat");
+    let history = [];
+
+    function appendMessage(role, text, isError = false) {
+      const message = document.createElement("div");
+      message.className = `message ${role}${isError ? " error" : ""}`;
+
+      const label = document.createElement("span");
+      label.className = "message-label";
+      label.textContent = role === "user" ? "You" : isError ? "Notice" : "Assistant";
+
+      const body = document.createElement("div");
+      body.className = "message-body";
+      body.textContent = text;
+
+      message.append(label, body);
+      conversationElement.append(message);
+      conversationElement.scrollTop = conversationElement.scrollHeight;
+      return message;
+    }
+
+    function setLoading(loading) {
+      sendButton.disabled = loading;
+      clearButton.disabled = loading;
+      sendButton.classList.toggle("loading", loading);
+      sendLabel.textContent = loading ? "Thinking…" : "Send";
+    }
+
+    async function askPollinations(messages) {
+      let response;
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 90_000);
+      try {
+        response = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: MODEL,
+            messages,
+            stream: false
+          }),
+          signal: controller.signal
+        });
+      } catch (error) {
+        if (error?.name === "AbortError") {
+          throw new Error("Pollinations took too long to reply. Please try again.");
+        }
+        throw new Error("Could not reach Pollinations. The service may be busy or your browser may be blocking its CORS request.");
+      } finally {
+        clearTimeout(timeout);
+      }
+
+      if (!response.ok) {
+        if (response.status === 429 || response.status === 503) {
+          throw new Error("Pollinations is busy right now. Please wait a moment and try again.");
+        }
+        throw new Error(`Pollinations returned an error (HTTP ${response.status}).`);
+      }
+
+      let payload;
+      try {
+        payload = await response.json();
+      } catch {
+        throw new Error("Pollinations returned an unreadable response.");
+      }
+
+      const answer = payload?.choices?.[0]?.message?.content;
+      if (typeof answer !== "string" || !answer.trim()) {
+        throw new Error("Pollinations returned an empty reply. Please try again.");
+      }
+      return answer.trim();
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const prompt = promptInput.value.trim();
+      if (!prompt || sendButton.disabled) return;
+
+      appendMessage("user", prompt);
+      promptInput.value = "";
+      setLoading(true);
+
+      const requestHistory = [
+        ...history,
+        { role: "user", content: prompt }
+      ].slice(-MAX_HISTORY_MESSAGES);
+
+      try {
+        const answer = await askPollinations([
+          { role: "system", content: SYSTEM_MESSAGE },
+          ...requestHistory
+        ]);
+        history = [...requestHistory, { role: "assistant", content: answer }].slice(-MAX_HISTORY_MESSAGES);
+        appendMessage("assistant", answer);
+      } catch (error) {
+        appendMessage("assistant", error.message || "The request failed. Please try again.", true);
+      } finally {
+        setLoading(false);
+        promptInput.focus();
+      }
+    });
+
+    promptInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        form.requestSubmit();
+      }
+    });
+
+    clearButton.addEventListener("click", () => {
+      history = [];
+      conversationElement.replaceChildren();
+      appendMessage("assistant", "Chat cleared. What would you like to ask?");
+      promptInput.focus();
+    });
+  </script>
+</body>
+</html>
