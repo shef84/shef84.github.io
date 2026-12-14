@@ -187,7 +187,6 @@
     .badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); background: rgba(255, 255, 255, .035); font-size: .65rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
     .badge-live { border-color: rgba(102, 228, 211, .22); color: var(--cyan); background: rgba(102, 228, 211, .07); }
     .badge-live::before { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 9px currentColor; content: ""; }
-    .badge-soon { border-color: rgba(168, 148, 255, .2); color: #c3b6ff; background: rgba(168, 148, 255, .07); }
     .tool-card h3 { position: relative; z-index: 1; margin: 19px 0 7px; font-size: 1.18rem; letter-spacing: -.035em; }
     .tool-card p { position: relative; z-index: 1; max-width: 450px; margin-bottom: 21px; color: var(--muted); font-size: .84rem; }
     .card-action { position: relative; z-index: 1; display: inline-flex; width: fit-content; align-items: center; gap: 8px; margin-top: auto; color: var(--cyan); font-size: .82rem; font-weight: 780; }
@@ -335,12 +334,12 @@
             <span class="tool-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none"><path d="M21.2 7.1a2.8 2.8 0 0 0-2-2C17.4 4.6 12 4.6 12 4.6s-5.4 0-7.2.5a2.8 2.8 0 0 0-2 2A29 29 0 0 0 2.3 12a29 29 0 0 0 .5 4.9 2.8 2.8 0 0 0 2 2c1.8.5 7.2.5 7.2.5s5.4 0 7.2-.5a2.8 2.8 0 0 0 2-2 29 29 0 0 0 .5-4.9 29 29 0 0 0-.5-4.9Z" stroke="currentColor" stroke-width="1.7"/><path d="m10 15.5 5-3.5-5-3.5v7Z" fill="currentColor"/></svg>
             </span>
-            <span class="badge badge-soon">Coming Soon</span>
+            <span class="badge">Setup Required</span>
           </div>
           <h3>YouTube Video Downloader</h3>
-          <p>A dedicated page for video and audio options is in the works.</p>
+          <p>Configure an authorized Cobalt API instance to enable browser-based download requests.</p>
           <a class="card-action card-action-muted" href="./youtube-downloader.html">
-            Coming Soon
+            Open Tool
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </a>
         </article>
