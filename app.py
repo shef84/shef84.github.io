@@ -21,6 +21,7 @@ ALLOWED_PAGES = {
     "index.html",
     "tiktok-downloader.html",
     "youtube-downloader.html",
+    "youtube-handler.js",
 }
 YOUTUBE_HOSTS = {
     "youtu.be",
@@ -127,6 +128,49 @@ def ydl_options(**overrides):
     }
 
 
+def downloadable_formats(info, video_url):
+    formats = []
+    for item in info.get("formats", []):
+        format_id = item.get("format_id")
+        extension = item.get("ext")
+        if (
+            not format_id
+            or not re.fullmatch(r"[A-Za-z0-9._-]{1,80}", str(format_id))
+            or not isinstance(extension, str)
+            or not re.fullmatch(r"[a-zA-Z0-9]{1,8}", extension)
+        ):
+            continue
+
+        has_video = item.get("vcodec") not in {None, "none"}
+        has_audio = item.get("acodec") not in {None, "none"}
+        if has_video and has_audio:
+            quality = item.get("resolution") or item.get("format_note") or (
+                f"{item['height']}p" if item.get("height") else "Video"
+            )
+            group = "video"
+        elif has_audio and not has_video:
+            bitrate = item.get("abr")
+            quality = f"{round(bitrate)} kbps" if isinstance(bitrate, (int, float)) else "Audio"
+            group = "audio"
+        else:
+            continue
+
+        formats.append(
+            {
+                "type": group,
+                "quality": f"{quality} {extension.upper()}",
+                "ext": extension.lower(),
+                "url": "/api/download?" + urlencode(
+                    {"url": video_url, "format_id": str(format_id)}
+                ),
+            }
+        )
+
+    video_formats = [item for item in formats if item["type"] == "video"]
+    audio_formats = [item for item in formats if item["type"] == "audio"]
+    return video_formats[:8] + audio_formats[:4]
+
+
 def download_error_response(error):
     message = str(error).lower()
     if any(term in message for term in ("429", "rate limit", "too many requests")):
@@ -223,6 +267,9 @@ def extract_video():
     return api_success(
         {
             "title": info.get("title") or "YouTube video",
+            "thumbnail": info.get("thumbnail"),
+            "duration": info.get("duration"),
+            "formats": downloadable_formats(info, video_url),
             "download_url": download_url,
         }
     )
@@ -236,12 +283,29 @@ def download_video():
     except ValueError as exc:
         return api_error("invalid_youtube_url", str(exc), 400)
 
+    requested_format = request.args.get("format_id")
+    if requested_format and not re.fullmatch(r"[A-Za-z0-9._-]{1,80}", requested_format):
+        return api_error("invalid_format", "Choose one of the listed download formats.", 400)
+
     temp_dir = tempfile.mkdtemp(prefix="mediaflow-")
     cleanup_temp_dir = True
     try:
+        format_selector = "best[ext=mp4]/best"
+        if requested_format:
+            with yt_dlp.YoutubeDL(ydl_options()) as ydl:
+                available_info = ydl.extract_info(video_url, download=False)
+            valid_format_ids = {
+                str(item.get("format_id"))
+                for item in (available_info or {}).get("formats", [])
+                if item.get("format_id") is not None
+            }
+            if requested_format not in valid_format_ids:
+                return api_error("invalid_format", "That download format is no longer available.", 400)
+            format_selector = requested_format
+
         with yt_dlp.YoutubeDL(
             ydl_options(
-                format="best[ext=mp4]/best",
+                format=format_selector,
                 outtmpl=str(Path(temp_dir) / "%(id)s.%(ext)s"),
             )
         ) as ydl:

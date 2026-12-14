@@ -69,7 +69,16 @@
     #result { margin-top: 20px; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: rgba(9, 11, 16, .42); }
     #result h2 { margin: 0 0 14px; font-size: 1.05rem; overflow-wrap: anywhere; }
     #result[hidden] { display: none; }
-    .actions a { text-align: center; }
+    #loading { display: flex; align-items: center; gap: 10px; margin-top: 16px; color: var(--muted); font-size: .88rem; }
+    #loading[hidden], .format-group[hidden], #video-thumbnail[hidden] { display: none; }
+    .spinner { width: 18px; height: 18px; border: 2px solid rgba(102, 228, 211, .25); border-top-color: var(--cyan); border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #video-thumbnail { display: block; width: min(100%, 480px); max-height: 270px; margin: 0 0 16px; border-radius: 12px; object-fit: cover; }
+    #video-duration { margin: -7px 0 17px; font-size: .8rem; }
+    .format-group { margin-top: 18px; }
+    .format-group h3 { margin: 0 0 10px; font-size: .88rem; }
+    .format-list { display: flex; flex-wrap: wrap; gap: 9px; }
+    .format-button { text-align: center; }
     .disclaimer { margin-top: 20px; font-size: .75rem; }
     footer { padding-block: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: .75rem; text-align: center; }
     @media (max-width: 600px) {
@@ -94,16 +103,27 @@
       <p>Paste a YouTube video link to extract its title and prepare a download.</p>
       <form id="download-form">
         <label for="video-url">YouTube URL</label>
-        <input id="video-url" name="url" type="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="url" required>
+        <input id="video-url" name="url" type="text" inputmode="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="url" required>
         <div class="actions">
           <button class="button button-primary" id="submit-button" type="submit">Get video</button>
         </div>
       </form>
       <p id="message" role="status" aria-live="polite"></p>
+      <div id="loading" role="status" aria-live="polite" hidden>
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Looking up the video…</span>
+      </div>
       <section id="result" aria-labelledby="video-title" hidden>
+        <img id="video-thumbnail" alt="" hidden>
         <h2 id="video-title"></h2>
-        <div class="actions">
-          <a class="button button-primary" id="download-link">Download video</a>
+        <p id="video-duration"></p>
+        <div class="format-group" id="video-format-group" data-format-type="video" hidden>
+          <h3>Video</h3>
+          <div class="format-list" id="video-formats" data-format-type="video"></div>
+        </div>
+        <div class="format-group" id="audio-format-group" data-format-type="audio" hidden>
+          <h3>Audio</h3>
+          <div class="format-list" id="audio-formats" data-format-type="audio"></div>
         </div>
       </section>
       <p class="disclaimer">Only download content you own or are authorized to save, and follow YouTube's terms.</p>
@@ -112,65 +132,6 @@
 
   <footer><div class="container">MediaFlow tools are provided for responsible use.</div></footer>
 
-  <script>
-    const API_BASE_URL = ""; // Set this to the deployed backend origin for GitHub Pages.
-    const form = document.querySelector("#download-form");
-    const input = document.querySelector("#video-url");
-    const submitButton = document.querySelector("#submit-button");
-    const submitButtonLabel = submitButton.textContent;
-    const message = document.querySelector("#message");
-    const result = document.querySelector("#result");
-    const videoTitle = document.querySelector("#video-title");
-    const downloadLink = document.querySelector("#download-link");
-
-    form.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      result.hidden = true;
-      message.textContent = "Looking up the video…";
-      message.dataset.error = "false";
-      submitButton.disabled = true;
-      submitButton.textContent = "Looking up…";
-
-      try {
-        const apiOrigin = API_BASE_URL || window.location.origin;
-        const response = await fetch(new URL("/api/extract", apiOrigin), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: input.value.trim() })
-        });
-        let data;
-        try {
-          data = await response.json();
-        } catch {
-          throw new Error("The download service returned an invalid response.");
-        }
-        if (!response.ok) {
-          throw new Error(data?.error?.message || "Unable to process this video.");
-        }
-        if (
-          data?.ok !== true ||
-          typeof data.data?.title !== "string" ||
-          typeof data.data?.download_url !== "string"
-        ) {
-          throw new Error("The download service returned incomplete video details.");
-        }
-
-        const downloadUrl = new URL(data.data.download_url, apiOrigin);
-        if (downloadUrl.origin !== new URL(apiOrigin).origin || downloadUrl.pathname !== "/api/download") {
-          throw new Error("The download service returned an invalid download link.");
-        }
-        videoTitle.textContent = data.data.title;
-        downloadLink.href = downloadUrl.href;
-        result.hidden = false;
-        message.textContent = "Your video is ready.";
-      } catch (error) {
-        message.textContent = error instanceof Error ? error.message : "Unable to contact the download service.";
-        message.dataset.error = "true";
-      } finally {
-        submitButton.disabled = false;
-        submitButton.textContent = submitButtonLabel;
-      }
-    });
-  </script>
+  <script src="./youtube-handler.js" defer></script>
 </body>
 </html>

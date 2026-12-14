@@ -10,6 +10,13 @@ class YouTubeApiTests(unittest.TestCase):
         app.app.config.update(TESTING=True)
         self.client = app.app.test_client()
 
+    def test_downloader_script_is_served(self):
+        response = self.client.get("/youtube-handler.js")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"parseYouTubeUrl", response.data)
+        response.close()
+
     def test_extract_rejects_non_youtube_urls(self):
         for url in (
             "https://youtube.com.example.org/watch?v=dQw4w9WgXcQ",
@@ -37,10 +44,59 @@ class YouTubeApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.json["ok"])
         self.assertEqual(response.json["data"]["title"], "Sample video")
+        self.assertEqual(response.json["data"]["formats"], [])
+        self.assertIsNone(response.json["data"]["duration"])
         self.assertEqual(
             response.json["data"]["download_url"],
             "/api/download?url=https%3A%2F%2Fyoutu.be%2FdQw4w9WgXcQ",
         )
+
+    @patch("app.yt_dlp.YoutubeDL")
+    def test_extract_returns_grouped_downloadable_formats(self, youtube_dl):
+        instance = MagicMock()
+        instance.__enter__.return_value = instance
+        instance.extract_info.return_value = {
+            "title": "Sample video",
+            "thumbnail": "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
+            "duration": 125,
+            "formats": [
+                {
+                    "format_id": "18",
+                    "ext": "mp4",
+                    "vcodec": "avc1",
+                    "acodec": "mp4a",
+                    "resolution": "360p",
+                },
+                {
+                    "format_id": "140",
+                    "ext": "m4a",
+                    "vcodec": "none",
+                    "acodec": "mp4a",
+                    "abr": 128,
+                },
+                {
+                    "format_id": "137",
+                    "ext": "mp4",
+                    "vcodec": "avc1",
+                    "acodec": "none",
+                    "resolution": "1080p",
+                },
+            ],
+        }
+        youtube_dl.return_value = instance
+
+        response = self.client.post(
+            "/api/extract",
+            json={"url": "https://youtu.be/dQw4w9WgXcQ"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        data = response.json["data"]
+        self.assertEqual(data["duration"], 125)
+        self.assertEqual(data["thumbnail"], "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg")
+        self.assertEqual([item["type"] for item in data["formats"]], ["video", "audio"])
+        self.assertIn("format_id=18", data["formats"][0]["url"])
+        self.assertIn("format_id=140", data["formats"][1]["url"])
 
     @patch("app.yt_dlp.YoutubeDL")
     def test_extract_errors_have_user_friendly_status_and_messages(self, youtube_dl):
@@ -157,3 +213,32 @@ class YouTubeApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 422)
         self.assertFalse(response.json["ok"])
         self.assertIn("error", response.json)
+
+    def test_download_rejects_unlisted_or_malformed_format_id(self):
+        invalid = self.client.get(
+            "/api/download",
+            query_string={
+                "url": "https://youtu.be/dQw4w9WgXcQ",
+                "format_id": "../other",
+            },
+        )
+        self.assertEqual(invalid.status_code, 400)
+        self.assertEqual(invalid.json["error"]["code"], "invalid_format")
+
+    @patch("app.yt_dlp.YoutubeDL")
+    def test_download_validates_format_id_against_available_formats(self, youtube_dl):
+        instance = MagicMock()
+        instance.__enter__.return_value = instance
+        instance.extract_info.return_value = {"formats": [{"format_id": "18"}]}
+        youtube_dl.return_value = instance
+
+        response = self.client.get(
+            "/api/download",
+            query_string={
+                "url": "https://youtu.be/dQw4w9WgXcQ",
+                "format_id": "999",
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json["error"]["code"], "invalid_format")

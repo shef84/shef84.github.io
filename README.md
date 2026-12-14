@@ -1,6 +1,6 @@
 # Shef84.github.io
 
-MediaFlow is a tools site. Most pages run in the browser; the YouTube downloader uses a small Flask backend powered only by yt-dlp.
+MediaFlow is a tools site. Most pages run in the browser; the YouTube downloader uses a public Piped API with an optional Flask/yt-dlp backend fallback.
 
 ## TikTok downloader
 
@@ -14,7 +14,7 @@ The page displays the metadata and media links returned by TikWM; it does not re
 
 ## YouTube downloader
 
-`youtube-downloader.html` sends YouTube URLs to the Flask service in `app.py`. The service validates supported YouTube video URL forms, extracts the video title, and provides a backend download link using yt-dlp. It has no third-party API integrations or API keys. Only download content you own or are authorized to save, and follow YouTube's terms.
+`youtube-downloader.html` loads its downloader UI from `youtube-handler.js`. It parses supported YouTube links, then requests metadata and direct stream links from the configured public Piped API instance. If that service fails, it can use the Flask/yt-dlp backend as a fallback. The Piped API host and optional backend URL are configured at the top of `youtube-handler.js`; no API keys are used. Public instances may be unavailable, rate-limited, or subject to their own CORS and privacy policies. Only download content you own or are authorized to save, and follow YouTube's terms.
 
 Run the site and API locally with Python 3.10 or later:
 
@@ -23,9 +23,9 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-Then open `http://127.0.0.1:5000/youtube-downloader.html`. `PORT` controls the local service port, and `CORS_ORIGINS` accepts a comma-separated origin allowlist. The defaults include `https://github.io`, this site's `https://shef84.github.io` origin, and localhost for local testing. API requests are rate limited; configure `RATELIMIT_STORAGE_URI` to a shared Redis URL for multi-worker production deployments (the default in-memory store is intended for local/single-process use).
+Then open `http://127.0.0.1:5000/youtube-downloader.html`. `PORT` controls the local service port, and `CORS_ORIGINS` accepts a comma-separated origin allowlist. The defaults include `https://github.io`, this site's `https://shef84.github.io` origin, and localhost for local testing. API requests are rate limited; configure `RATELIMIT_STORAGE_URI` to a shared Redis URL for multi-worker production deployments (the default in-memory store is intended for local/single-process use). The backend returns metadata and format-specific download routes for its yt-dlp fallback.
 
-For GitHub Pages, set the `API_BASE_URL` constant near the top of the script in `youtube-downloader.html` to the deployed backend's origin. GitHub Pages cannot run the Python backend; deploy it with the included `Procfile` and ensure CORS allows the Pages origin.
+For GitHub Pages, set `customBackendUrl` near the top of `youtube-handler.js` to the deployed backend origin to enable fallback. GitHub Pages cannot run the Python backend; deploy it with the included `Procfile` and ensure CORS allows the Pages origin.
 
 ## GitHub Pages
 
