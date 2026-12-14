@@ -81,7 +81,7 @@
     .cover { display: block; width: 100%; height: 100%; min-height: 220px; object-fit: cover; }
     .result-content { display: flex; flex-direction: column; justify-content: center; padding: 22px; }
     .title { margin: 0 0 19px; font-size: 1.08rem; line-height: 1.4; overflow-wrap: anywhere; }
-    .download-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .download-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
     .download-button { min-height: 44px; padding: 9px 10px; font-size: .76rem; text-align: center; }
     .download-button.primary { border-color: transparent; color: var(--cyan-dark); background: var(--cyan); }
     .download-button[hidden] { display: none; }
@@ -137,7 +137,7 @@
           <button class="button button-small" id="paste-button" type="button">Paste link</button>
           <button class="button button-small" id="clear-button" type="button">Clear</button>
         </div>
-        <p class="hint">Only public TikTok video links are supported. The link is sent directly to TikWM; no account or API key is used.</p>
+        <p class="hint">Only public TikTok video links are supported. Video details are requested directly from TikWM; no API key is required.</p>
       </form>
 
       <p class="message" id="message" role="status" aria-live="polite"></p>
@@ -147,7 +147,8 @@
         <div class="result-content">
           <h2 class="title" id="title"></h2>
           <div class="download-list">
-            <a class="button download-button primary" id="video-link" href="#" hidden>Download MP4 Video</a>
+            <a class="button download-button primary" id="video-link" href="#" hidden>Download No-Watermark MP4</a>
+            <a class="button download-button" id="hd-link" href="#" hidden>Download HD MP4</a>
             <a class="button download-button" id="audio-link" href="#" hidden>Download MP3 Audio</a>
           </div>
         </div>
@@ -157,14 +158,14 @@
 
   <footer>
     <div class="shell">
-      <p>For personal backups and content you own or are authorized to save. Respect creators’ rights and TikTok’s terms. Media links are returned as provided by the source; existing attribution or watermarks are not removed.</p>
+      <p>For personal backups and content you own or are authorized to save. Respect creators’ rights and TikTok’s terms. Download links are provided by TikWM and may vary by video.</p>
     </div>
   </footer>
 
   <script>
     const API_ENDPOINTS = [
-      "https://www.tikwm.com/api/",
-      "https://tikwm.com/api/"
+      "https://tikwm.com/api/",
+      "https://www.tikwm.com/api/"
     ];
 
     const form = document.getElementById("download-form");
@@ -177,6 +178,7 @@
     const title = document.getElementById("title");
     const links = {
       video: document.getElementById("video-link"),
+      hd: document.getElementById("hd-link"),
       audio: document.getElementById("audio-link")
     };
 
@@ -217,10 +219,7 @@
 
       for (const endpoint of API_ENDPOINTS) {
         try {
-          const apiUrl = new URL(endpoint);
-          apiUrl.searchParams.set("url", videoUrl);
-          apiUrl.searchParams.set("hd", "1");
-
+          const apiUrl = `${endpoint}?url=${encodeURIComponent(videoUrl)}&hd=1`;
           const response = await fetch(apiUrl, { method: "GET", mode: "cors" });
           if (!response.ok) {
             lastError = new Error(`TikWM returned HTTP ${response.status}.`);
@@ -317,7 +316,8 @@
       cover.removeAttribute("src");
       if (coverUrl) cover.src = coverUrl;
 
-      configureDownloadLink(links.video, validMediaUrl(data.hdplay) || validMediaUrl(data.play), `${filename}.mp4`);
+      configureDownloadLink(links.video, data.play, `${filename}.mp4`);
+      configureDownloadLink(links.hd, data.hdplay, `${filename}-hd.mp4`);
       configureDownloadLink(links.audio, data.music, `${filename}.mp3`);
 
       result.classList.add("visible");
