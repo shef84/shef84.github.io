@@ -12,6 +12,10 @@ The page displays the metadata and media links returned by TikWM; it does not re
 
 `ai-chat.html` calls Pollinations' Classic text endpoint (`https://text.pollinations.ai/openai`) directly from the browser. It requires no API key or backend. This is separate from the newer `gen.pollinations.ai` API, which may require an API key. Classic is a community service and remains subject to provider availability and usage limits.
 
+## YouTube downloader
+
+`youtube-downloader.html` is a static "Coming Soon" page. No YouTube download service or backend is configured.
+
 ## GitHub Pages
 
 Publish the repository root as the GitHub Pages source. No build step or external hosting setup is required.

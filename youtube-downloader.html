@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b10">
+  <link rel="icon" href="data:,">
+  <meta name="description" content="The YouTube downloader page is coming soon.">
+  <title>YouTube Downloader — Coming Soon | MediaFlow</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090b10;
+      --text: #f3f6fc;
+      --muted: #9aa5b5;
+      --line: rgba(215, 227, 247, .12);
+      --cyan: #66e4d3;
+      --cyan-dark: #071311;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      display: flex;
+      min-width: 320px;
+      min-height: 100vh;
+      flex-direction: column;
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 12% 0, rgba(102, 228, 211, .1), transparent 34rem),
+        var(--bg);
+      line-height: 1.55;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { width: min(920px, calc(100% - 36px)); margin-inline: auto; }
+    header { border-bottom: 1px solid var(--line); background: rgba(9, 11, 16, .78); }
+    nav { display: flex; min-height: 70px; align-items: center; justify-content: space-between; gap: 18px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 780; letter-spacing: -.03em; }
+    .brand-mark { display: grid; width: 35px; height: 35px; place-items: center; border-radius: 12px; color: var(--cyan-dark); background: var(--cyan); }
+    .back-link { color: var(--muted); font-size: .84rem; }
+    main { display: grid; flex: 1; place-items: center; padding-block: 56px; }
+    .notice { width: min(100%, 620px); padding: clamp(24px, 6vw, 48px); border: 1px solid var(--line); border-radius: 22px; background: linear-gradient(145deg, rgba(24, 30, 41, .96), rgba(15, 18, 26, .97)); text-align: center; }
+    .status { display: inline-block; padding: 6px 10px; border: 1px solid rgba(168, 148, 255, .24); border-radius: 999px; color: #c3b6ff; background: rgba(168, 148, 255, .07); font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    h1 { margin: 17px 0 10px; font-size: clamp(2rem, 7vw, 3.4rem); line-height: 1.05; letter-spacing: -.06em; }
+    p { margin: 0; color: var(--muted); }
+    .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 24px; }
+    .button { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; padding: 0 15px; border: 1px solid var(--line); border-radius: 11px; font-size: .82rem; font-weight: 700; }
+    .button-primary { border-color: transparent; color: var(--cyan-dark); background: var(--cyan); }
+    a:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+    footer { padding-block: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: .75rem; text-align: center; }
+    @media (max-width: 600px) {
+      .container { width: min(100% - 28px, 920px); }
+      nav { min-height: 64px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <nav class="container" aria-label="Main navigation">
+      <a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">M</span>MediaFlow</a>
+      <a class="back-link" href="./index.html">Back to tools</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="notice" aria-labelledby="page-title">
+      <span class="status">Coming soon</span>
+      <h1 id="page-title">YouTube downloader</h1>
+      <p>This page is not available yet. No download service or backend is being used.</p>
+      <div class="actions">
+        <a class="button button-primary" href="./index.html#tools">Browse all tools</a>
+        <a class="button" href="./tiktok-downloader.html">Open TikTok tool</a>
+      </div>
+    </section>
+  </main>
+
+  <footer><div class="container">MediaFlow tools are provided for responsible use.</div></footer>
+</body>
+</html>
