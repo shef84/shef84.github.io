@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090b10">
   <link rel="icon" href="data:,">
-  <meta name="description" content="The YouTube downloader page is coming soon.">
-  <title>YouTube Downloader — Coming Soon | MediaFlow</title>
+  <meta name="description" content="Download YouTube videos using the MediaFlow yt-dlp service.">
+  <title>YouTube Downloader | MediaFlow</title>
   <style>
     :root {
       color-scheme: dark;
@@ -16,6 +16,7 @@
       --line: rgba(215, 227, 247, .12);
       --cyan: #66e4d3;
       --cyan-dark: #071311;
+      --error: #ffaaa8;
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       font-synthesis: none;
       text-rendering: optimizeLegibility;
@@ -42,18 +43,39 @@
     .brand-mark { display: grid; width: 35px; height: 35px; place-items: center; border-radius: 12px; color: var(--cyan-dark); background: var(--cyan); }
     .back-link { color: var(--muted); font-size: .84rem; }
     main { display: grid; flex: 1; place-items: center; padding-block: 56px; }
-    .notice { width: min(100%, 620px); padding: clamp(24px, 6vw, 48px); border: 1px solid var(--line); border-radius: 22px; background: linear-gradient(145deg, rgba(24, 30, 41, .96), rgba(15, 18, 26, .97)); text-align: center; }
-    .status { display: inline-block; padding: 6px 10px; border: 1px solid rgba(168, 148, 255, .24); border-radius: 999px; color: #c3b6ff; background: rgba(168, 148, 255, .07); font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    .notice { width: min(100%, 620px); padding: clamp(24px, 6vw, 48px); border: 1px solid var(--line); border-radius: 22px; background: linear-gradient(145deg, rgba(24, 30, 41, .96), rgba(15, 18, 26, .97)); }
+    .status { display: inline-block; padding: 6px 10px; border: 1px solid rgba(102, 228, 211, .24); border-radius: 999px; color: var(--cyan); background: rgba(102, 228, 211, .07); font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
     h1 { margin: 17px 0 10px; font-size: clamp(2rem, 7vw, 3.4rem); line-height: 1.05; letter-spacing: -.06em; }
     p { margin: 0; color: var(--muted); }
-    .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 24px; }
-    .button { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; padding: 0 15px; border: 1px solid var(--line); border-radius: 11px; font-size: .82rem; font-weight: 700; }
+    form { display: grid; gap: 12px; margin-top: 24px; }
+    label { font-size: .82rem; font-weight: 700; }
+    input {
+      width: 100%;
+      min-height: 48px;
+      padding: 0 14px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      color: var(--text);
+      background: rgba(9, 11, 16, .72);
+      font: inherit;
+    }
+    input:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .button { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; padding: 0 15px; border: 1px solid var(--line); border-radius: 11px; color: var(--text); background: transparent; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; }
     .button-primary { border-color: transparent; color: var(--cyan-dark); background: var(--cyan); }
-    a:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+    .button:disabled { cursor: wait; opacity: .65; }
+    #message { min-height: 1.55em; margin-top: 16px; font-size: .88rem; }
+    #message[data-error="true"] { color: var(--error); }
+    #result { margin-top: 20px; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: rgba(9, 11, 16, .42); }
+    #result h2 { margin: 0 0 14px; font-size: 1.05rem; overflow-wrap: anywhere; }
+    #result[hidden] { display: none; }
+    .actions a { text-align: center; }
+    .disclaimer { margin-top: 20px; font-size: .75rem; }
     footer { padding-block: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: .75rem; text-align: center; }
     @media (max-width: 600px) {
       .container { width: min(100% - 28px, 920px); }
       nav { min-height: 64px; }
+      form .actions .button { flex: 1; }
     }
   </style>
 </head>
@@ -67,16 +89,75 @@
 
   <main class="container">
     <section class="notice" aria-labelledby="page-title">
-      <span class="status">Coming soon</span>
-      <h1 id="page-title">YouTube downloader</h1>
-      <p>This page is not available yet. No download service or backend is being used.</p>
-      <div class="actions">
-        <a class="button button-primary" href="./index.html#tools">Browse all tools</a>
-        <a class="button" href="./tiktok-downloader.html">Open TikTok tool</a>
-      </div>
+      <span class="status">YouTube downloader</span>
+      <h1 id="page-title">Download a video</h1>
+      <p>Paste a YouTube video link to extract its title and prepare a download.</p>
+      <form id="download-form">
+        <label for="video-url">YouTube URL</label>
+        <input id="video-url" name="url" type="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="url" required>
+        <div class="actions">
+          <button class="button button-primary" id="submit-button" type="submit">Get video</button>
+        </div>
+      </form>
+      <p id="message" role="status" aria-live="polite"></p>
+      <section id="result" aria-labelledby="video-title" hidden>
+        <h2 id="video-title"></h2>
+        <div class="actions">
+          <a class="button button-primary" id="download-link">Download video</a>
+        </div>
+      </section>
+      <p class="disclaimer">Only download content you own or are authorized to save, and follow YouTube's terms.</p>
     </section>
   </main>
 
   <footer><div class="container">MediaFlow tools are provided for responsible use.</div></footer>
+
+  <script>
+    const form = document.querySelector("#download-form");
+    const input = document.querySelector("#video-url");
+    const submitButton = document.querySelector("#submit-button");
+    const message = document.querySelector("#message");
+    const result = document.querySelector("#result");
+    const videoTitle = document.querySelector("#video-title");
+    const downloadLink = document.querySelector("#download-link");
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      result.hidden = true;
+      message.textContent = "Looking up the video…";
+      message.dataset.error = "false";
+      submitButton.disabled = true;
+
+      try {
+        const response = await fetch("/api/extract", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: input.value.trim() })
+        });
+        let data;
+        try {
+          data = await response.json();
+        } catch {
+          throw new Error("The download service returned an invalid response.");
+        }
+        if (!response.ok) {
+          throw new Error(data?.error || "Unable to process this video.");
+        }
+        if (typeof data?.title !== "string" || typeof data?.download_url !== "string") {
+          throw new Error("The download service returned incomplete video details.");
+        }
+
+        videoTitle.textContent = data.title;
+        downloadLink.href = data.download_url;
+        result.hidden = false;
+        message.textContent = "Your video is ready.";
+      } catch (error) {
+        message.textContent = error instanceof Error ? error.message : "Unable to contact the download service.";
+        message.dataset.error = "true";
+      } finally {
+        submitButton.disabled = false;
+      }
+    });
+  </script>
 </body>
 </html>

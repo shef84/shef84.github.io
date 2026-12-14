@@ -1,6 +1,6 @@
 # Shef84.github.io
 
-MediaFlow is a static tools site for GitHub Pages. Site features run in the browser; this repository does not require a backend server, Cloudflare Worker, Docker container, or API key.
+MediaFlow is a tools site. Most pages run in the browser; the YouTube downloader uses a small Flask backend powered only by yt-dlp.
 
 ## TikTok downloader
 
@@ -14,7 +14,16 @@ The page displays the metadata and media links returned by TikWM; it does not re
 
 ## YouTube downloader
 
-`youtube-downloader.html` is a static "Coming Soon" page. No YouTube download service or backend is configured.
+`youtube-downloader.html` sends YouTube URLs to the local Flask service in `app.py`. The service validates that URLs use a YouTube host, extracts the video title, and provides a backend download link using yt-dlp. It has no third-party API integrations or API keys. Only download content you own or are authorized to save, and follow YouTube's terms.
+
+Run the site and API locally with Python 3.10 or later:
+
+```sh
+python -m pip install -r requirements.txt
+python app.py
+```
+
+Then open `http://127.0.0.1:5000/youtube-downloader.html`. GitHub Pages can serve the static pages, but does not run the Python backend. For public use, serve this page from the Python host or configure a same-origin `/api` proxy to the backend.
 
 ## GitHub Pages
 
