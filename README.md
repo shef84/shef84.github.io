@@ -8,6 +8,10 @@ MediaFlow is a tools site. Most pages run in the browser; the YouTube downloader
 
 The page displays the metadata and media links returned by TikWM; it does not remove existing watermarks or attribution. Only save content you own or are authorized to download, and follow TikTok's terms.
 
+## Facebook downloader
+
+`facebook-downloader.html` loads its UI and validation from `facebook-handler.js`. It uses the public Cobalt API at `https://api.cobalt.tools/` without a key, then offers available video-quality and audio download options. Public Cobalt responses do not always include a thumbnail or duration, so the page shows an unavailable placeholder when metadata is missing. Configure `customBackendUrl` at the top of `facebook-handler.js` to enable a fallback POST to `<backend>/api/facebook/extract` with `{ "url": "<clean Facebook video URL>" }`. The optional backend should return `{ "ok": true, "data": { "title": "...", "thumbnail": "https://...", "duration": 120, "formats": [{ "key": "hd1080", "url": "https://...", "filename": "video.mp4" }] } }`. No paid API keys are used. Availability and browser CORS support depend on the public service. Only download content you own or are authorized to save, and follow Facebook's terms.
+
 ## AI chat
 
 `ai-chat.html` calls Pollinations' Classic text endpoint (`https://text.pollinations.ai/openai`) directly from the browser. It requires no API key or backend. This is separate from the newer `gen.pollinations.ai` API, which may require an API key. Classic is a community service and remains subject to provider availability and usage limits.

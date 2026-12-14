@@ -18,6 +18,8 @@ from werkzeug.utils import secure_filename
 ROOT = Path(__file__).resolve().parent
 ALLOWED_PAGES = {
     "ai-chat.html",
+    "facebook-downloader.html",
+    "facebook-handler.js",
     "index.html",
     "tiktok-downloader.html",
     "youtube-downloader.html",

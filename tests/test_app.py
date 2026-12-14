@@ -17,6 +17,17 @@ class YouTubeApiTests(unittest.TestCase):
         self.assertIn(b"parseYouTubeUrl", response.data)
         response.close()
 
+    def test_facebook_page_and_handler_are_served(self):
+        for path, marker in (
+            ("/facebook-downloader.html", b"Facebook Video Downloader"),
+            ("/facebook-handler.js", b"parseFacebookUrl"),
+        ):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(marker, response.data)
+                response.close()
+
     def test_extract_rejects_non_youtube_urls(self):
         for url in (
             "https://youtube.com.example.org/watch?v=dQw4w9WgXcQ",
