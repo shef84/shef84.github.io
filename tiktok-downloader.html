@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b10">
+  <meta name="description" content="Save TikTok videos you own or are authorized to download.">
+  <title>TikTok Video Downloader — MediaFlow</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090b10;
+      --surface: #11151e;
+      --surface-raised: #181e29;
+      --text: #f3f6fc;
+      --muted: #9aa5b5;
+      --line: rgba(215, 227, 247, .12);
+      --cyan: #66e4d3;
+      --cyan-dark: #071311;
+      --violet: #a894ff;
+      --danger: #ff8e9b;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 12% 0, rgba(102, 228, 211, .11), transparent 34rem),
+        radial-gradient(ellipse at 96% 28%, rgba(168, 148, 255, .1), transparent 32rem),
+        var(--bg);
+      line-height: 1.55;
+    }
+    a { color: inherit; }
+    button, input { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 3px solid var(--cyan);
+      outline-offset: 3px;
+    }
+    .shell { width: min(100% - 36px, 920px); margin-inline: auto; }
+    header { border-bottom: 1px solid var(--line); background: rgba(9, 11, 16, .7); }
+    .topbar { display: flex; min-height: 70px; align-items: center; justify-content: space-between; gap: 20px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 750; letter-spacing: -.03em; }
+    .brand-mark { display: grid; width: 35px; height: 35px; place-items: center; border-radius: 12px; color: var(--cyan-dark); background: var(--cyan); }
+    .brand-mark svg { width: 19px; height: 19px; }
+    .back-link { color: var(--muted); font-size: .88rem; text-decoration: none; }
+    .back-link:hover { color: var(--text); }
+    main { padding-block: clamp(44px, 8vw, 82px) 72px; }
+    .intro { max-width: 680px; margin: 0 auto 29px; text-align: center; }
+    .eyebrow { color: var(--cyan); font-size: .73rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 12px 0; font-size: clamp(2.1rem, 6vw, 3.8rem); line-height: 1.05; letter-spacing: -.065em; }
+    .intro p { margin: 0; color: var(--muted); }
+    .panel { padding: clamp(18px, 4vw, 30px); border: 1px solid var(--line); border-radius: 23px; background: linear-gradient(145deg, rgba(24, 30, 41, .96), rgba(15, 18, 26, .97)); box-shadow: 0 25px 80px rgba(0, 0, 0, .28); }
+    .field-label { display: block; margin-bottom: 9px; font-size: .86rem; font-weight: 700; }
+    .input-row { display: flex; gap: 10px; }
+    .url-input { width: 100%; min-width: 0; min-height: 54px; padding: 0 15px; border: 1px solid var(--line); border-radius: 13px; color: var(--text); background: rgba(5, 7, 11, .65); }
+    .url-input::placeholder { color: #788394; }
+    .button { display: inline-flex; min-height: 46px; align-items: center; justify-content: center; gap: 8px; padding: 0 15px; border: 1px solid var(--line); border-radius: 12px; color: var(--text); background: rgba(255,255,255,.04); cursor: pointer; font-size: .86rem; font-weight: 700; text-decoration: none; transition: .18s ease; }
+    .button:hover:not(:disabled) { border-color: rgba(102, 228, 211, .45); background: rgba(102, 228, 211, .08); transform: translateY(-1px); }
+    .button:disabled { cursor: not-allowed; opacity: .58; }
+    .button-primary { min-height: 54px; border-color: transparent; color: var(--cyan-dark); background: var(--cyan); }
+    .button-primary:hover:not(:disabled) { background: #8af0e2; }
+    .button-small { min-height: 38px; padding-inline: 12px; font-size: .8rem; }
+    .action-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 13px; }
+    .hint { margin: 12px 0 0; color: var(--muted); font-size: .78rem; }
+    .message { min-height: 24px; margin: 15px 0 0; color: var(--muted); font-size: .86rem; }
+    .message.error { color: var(--danger); }
+    .message.success { color: var(--cyan); }
+    .spinner { display: none; width: 16px; height: 16px; border: 2px solid rgba(7, 19, 17, .3); border-top-color: var(--cyan-dark); border-radius: 50%; animation: spin .7s linear infinite; }
+    .loading .spinner { display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .result { display: none; margin-top: 22px; overflow: hidden; border: 1px solid var(--line); border-radius: 17px; background: rgba(5, 7, 11, .42); }
+    .result.visible { display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); }
+    .cover-wrap { min-height: 220px; background: #0c1018; }
+    .cover { display: block; width: 100%; height: 100%; min-height: 220px; object-fit: cover; }
+    .result-content { display: flex; flex-direction: column; justify-content: center; padding: 22px; }
+    .creator { margin-bottom: 7px; color: var(--violet); font-size: .78rem; font-weight: 750; }
+    .title { margin: 0 0 19px; font-size: 1.08rem; line-height: 1.4; overflow-wrap: anywhere; }
+    .download-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+    .download-button { min-height: 44px; padding: 9px 10px; font-size: .76rem; text-align: center; }
+    .download-button.primary { border-color: transparent; color: var(--cyan-dark); background: var(--cyan); }
+    .download-button[hidden] { display: none; }
+    footer { padding-block: 20px 30px; border-top: 1px solid var(--line); color: #818b9b; font-size: .75rem; text-align: center; }
+    footer p { margin: 0 auto; max-width: 720px; }
+
+    @media (max-width: 650px) {
+      .shell { width: min(100% - 28px, 920px); }
+      .topbar { min-height: 62px; }
+      .input-row { flex-direction: column; }
+      .input-row .button-primary { width: 100%; }
+      .result.visible { grid-template-columns: 1fr; }
+      .cover-wrap, .cover { min-height: 190px; max-height: 330px; }
+      .download-list { grid-template-columns: 1fr; }
+      .download-button { min-height: 47px; font-size: .84rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <nav class="shell topbar" aria-label="Main navigation">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M14 4v10.2a4.2 4.2 0 1 1-3.4-4.1M14 4c.6 3.2 2.4 4.9 5.5 5.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        MediaFlow
+      </a>
+      <a class="back-link" href="index.html">Back to tools</a>
+    </nav>
+  </header>
+
+  <main class="shell">
+    <section class="intro">
+      <span class="eyebrow">TikTok video tool</span>
+      <h1>Save a video for later.</h1>
+      <p>Paste a public TikTok link to view the available video and audio downloads.</p>
+    </section>
+
+    <section class="panel" aria-label="TikTok downloader">
+      <form id="download-form" novalidate>
+        <label class="field-label" for="video-url">TikTok video link</label>
+        <div class="input-row">
+          <input class="url-input" id="video-url" name="url" type="url" inputmode="url" autocomplete="url" placeholder="https://www.tiktok.com/@creator/video/..." required>
+          <button class="button button-primary" id="submit-button" type="submit">
+            <span class="spinner" aria-hidden="true"></span>
+            <span id="submit-label">Get video</span>
+          </button>
+        </div>
+        <div class="action-row">
+          <button class="button button-small" id="paste-button" type="button">Paste link</button>
+          <button class="button button-small" id="clear-button" type="button">Clear</button>
+        </div>
+        <p class="hint">Only public TikTok video links are supported. The link is sent to the configured key-free media parser.</p>
+      </form>
+
+      <p class="message" id="message" role="status" aria-live="polite"></p>
+
+      <article class="result" id="result" aria-label="Video details">
+        <div class="cover-wrap"><img class="cover" id="cover" alt="TikTok video cover" hidden></div>
+        <div class="result-content">
+          <h2 class="title" id="title"></h2>
+          <div class="download-list">
+            <a class="button download-button primary" id="video-link" href="#" hidden>Video MP4 (source as-is)</a>
+            <a class="button download-button" id="audio-link" href="#" hidden>Audio Only (MP3)</a>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer>
+    <div class="shell">
+      <p>For personal backups and content you own or are authorized to save. Respect creators’ rights and TikTok’s terms. Media links are returned as provided by the source; existing attribution or watermarks are not removed.</p>
+    </div>
+  </footer>
+
+  <script>
+    const WORKER_URL = "https://mediaflow-worker.YOUR_SUBDOMAIN.workers.dev/api/media";
+
+    const form = document.getElementById("download-form");
+    const input = document.getElementById("video-url");
+    const submitButton = document.getElementById("submit-button");
+    const submitLabel = document.getElementById("submit-label");
+    const message = document.getElementById("message");
+    const result = document.getElementById("result");
+    const cover = document.getElementById("cover");
+    const title = document.getElementById("title");
+    const links = {
+      video: document.getElementById("video-link"),
+      audio: document.getElementById("audio-link")
+    };
+
+    function setMessage(text, kind = "") {
+      message.textContent = text;
+      message.className = `message${kind ? ` ${kind}` : ""}`;
+    }
+
+    function isTikTokUrl(value) {
+      try {
+        const url = new URL(value.trim());
+        const host = url.hostname.toLowerCase();
+        return url.protocol === "https:" &&
+          (host === "tiktok.com" || host.endsWith(".tiktok.com"));
+      } catch {
+        return false;
+      }
+    }
+
+    function setLoading(loading) {
+      submitButton.disabled = loading;
+      submitButton.classList.toggle("loading", loading);
+      submitLabel.textContent = loading ? "Looking up…" : "Get video";
+    }
+
+    function validMediaUrl(value) {
+      if (typeof value !== "string" || !value) return null;
+      try {
+        const url = new URL(value);
+        return ["https:", "http:"].includes(url.protocol) ? url.href : null;
+      } catch {
+        return null;
+      }
+    }
+
+    async function requestMedia(videoUrl) {
+      let response;
+      try {
+        response = await fetch(WORKER_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: videoUrl })
+        });
+      } catch {
+        throw new Error("Could not reach the media Worker. Check its URL and CORS configuration.");
+      }
+
+      let payload;
+      try {
+        payload = await response.json();
+      } catch {
+        throw new Error("The media service returned an invalid response.");
+      }
+
+      if (!response.ok) {
+        throw new Error(payload?.error || "Could not retrieve this TikTok video.");
+      }
+      return payload;
+    }
+
+    function configureDownloadLink(element, url, filename) {
+      const safeUrl = validMediaUrl(url);
+      element.hidden = !safeUrl;
+      if (!safeUrl) return;
+
+      element.href = safeUrl;
+      element.download = filename;
+      element.rel = "noopener noreferrer";
+      element.onclick = async (event) => {
+        event.preventDefault();
+        await downloadMedia(safeUrl, filename);
+      };
+    }
+
+    async function downloadMedia(url, filename) {
+      const fallbackTab = window.open("about:blank", "_blank");
+      if (fallbackTab) fallbackTab.opener = null;
+
+      try {
+        const response = await fetch(url, { mode: "cors" });
+        if (!response.ok) throw new Error("Download request failed.");
+        const blob = await response.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = blobUrl;
+        anchor.download = filename;
+        document.body.append(anchor);
+        anchor.click();
+        anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+        fallbackTab?.close();
+      } catch {
+        if (fallbackTab) fallbackTab.location.replace(url);
+        else window.location.assign(url);
+        setMessage("The media host blocked browser downloading, so its direct link was opened in a new tab.", "success");
+      }
+    }
+
+    function safeFilename(value, fallback) {
+      const cleaned = (value || fallback)
+        .normalize("NFKC")
+        .replace(/[\\/:*?"<>|]+/g, "")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 100);
+      return cleaned || fallback;
+    }
+
+    function showResult(data) {
+      const videoTitle = data.title || "TikTok video";
+      const filename = safeFilename(videoTitle, "tiktok-video");
+
+      title.textContent = videoTitle;
+      const coverUrl = validMediaUrl(data.cover);
+      cover.hidden = !coverUrl;
+      cover.removeAttribute("src");
+      if (coverUrl) cover.src = coverUrl;
+
+      configureDownloadLink(links.video, data.hd_video, `${filename}.mp4`);
+      configureDownloadLink(links.audio, data.audio, `${filename}.mp3`);
+
+      result.classList.add("visible");
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const url = input.value.trim();
+      result.classList.remove("visible");
+
+      if (!isTikTokUrl(url)) {
+        setMessage("Enter a valid HTTPS TikTok link, such as https://www.tiktok.com/@creator/video/…", "error");
+        input.focus();
+        return;
+      }
+
+      setLoading(true);
+      setMessage("Looking up video details…");
+      try {
+        const data = await requestMedia(url);
+        showResult(data);
+        setMessage("Video details are ready. Choose an available download.", "success");
+      } catch (error) {
+        setMessage(error.message || "Could not retrieve this video.", "error");
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    document.getElementById("paste-button").addEventListener("click", async () => {
+      try {
+        input.value = await navigator.clipboard.readText();
+        input.focus();
+        setMessage("Link pasted from clipboard.");
+      } catch {
+        setMessage("Clipboard access was denied. Paste the link into the field manually.", "error");
+        input.focus();
+      }
+    });
+
+    document.getElementById("clear-button").addEventListener("click", () => {
+      input.value = "";
+      result.classList.remove("visible");
+      setMessage("");
+      input.focus();
+    });
+  </script>
+</body>
+</html>
